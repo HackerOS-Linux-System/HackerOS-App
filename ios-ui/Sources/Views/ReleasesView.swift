@@ -37,7 +37,9 @@ struct ReleasesView: View {
     private func load() async {
         loading = true; failed = false
         do {
-            let js = try await fetchText(Constants.releasesURL(app.language.rawValue) + "?t=\(Int(Date().timeIntervalSince1970))")
+            guard let js = try await WebsiteSource.read(Constants.releasesPath(app.language.rawValue)) else {
+                throw URLError(.fileDoesNotExist)
+            }
             let parsed = ReleaseParser.parse(js, lang: app.language.rawValue)
             if parsed.isEmpty { throw URLError(.cannotParseResponse) }
             releases = parsed; fromCache = false
