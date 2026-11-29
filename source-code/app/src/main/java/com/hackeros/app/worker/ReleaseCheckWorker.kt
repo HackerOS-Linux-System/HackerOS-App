@@ -10,6 +10,7 @@ import com.hackeros.app.data.model.editionNames
 import com.hackeros.app.data.parser.ReleaseParser
 import com.hackeros.app.data.parser.WebsiteReleaseParser
 import com.hackeros.app.data.repository.PreferencesRepository
+import com.hackeros.app.data.website.WebsiteSource
 import com.hackeros.app.utils.NotificationHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -63,8 +64,8 @@ class ReleaseCheckWorker(
     private suspend fun fetchLatestReleases(language: Language): List<ReleaseInfo> =
         withContext(Dispatchers.IO) {
             try {
-                val text = URL("${Constants.releasesUrlFor(language.code)}?t=${System.currentTimeMillis()}")
-                    .readText()
+                val text = WebsiteSource.read(Constants.releasesPathFor(language.code))
+                    ?: throw IllegalStateException("No release data on the website")
                 val parsed = WebsiteReleaseParser.parse(text, language)
                 if (parsed.isNotEmpty()) return@withContext parsed
             } catch (_: Exception) {
