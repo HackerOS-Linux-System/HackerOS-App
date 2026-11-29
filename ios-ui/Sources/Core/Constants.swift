@@ -13,6 +13,10 @@ enum Constants {
     static let wallpapersAPI = "https://api.github.com/repos/HackerOS-Linux-System/HackerOS-Website/contents/phone-wallpapers"
     static let sourceCode = "https://github.com/HackerOS-Linux-System/HackerOS-App"
     static func releasesURL(_ lang: String) -> String { raw + "translations/files/all/\(lang).js" }
+    /// Old-layout paths: `WebsiteSource.read` rebuilds them from the website's HackerScript sources.
+    static func releasesPath(_ lang: String) -> String { "translations/files/all/\(lang).js" }
+    static let articlesIndexPath = "articles/index.js"
+    static func articlePath(_ file: String) -> String { "articles/" + file }
 }
 
 enum Language: String, CaseIterable, Identifiable {
