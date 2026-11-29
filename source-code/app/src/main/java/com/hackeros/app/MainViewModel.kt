@@ -20,6 +20,7 @@ import com.hackeros.app.data.model.editionNames
 import com.hackeros.app.data.parser.ReleaseParser
 import com.hackeros.app.data.parser.WebsiteReleaseParser
 import com.hackeros.app.data.repository.PreferencesRepository
+import com.hackeros.app.data.website.WebsiteSource
 import com.hackeros.app.utils.ApkUpdater
 import com.hackeros.app.worker.ReleaseNotificationScheduler
 import kotlinx.coroutines.Dispatchers
@@ -417,8 +418,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // in at runtime via JS. See Constants.releasesUrlFor()/WebsiteReleaseParser for why.
                 val langCode = _currentLanguage.value.code
                 val text = withContext(Dispatchers.IO) {
-                    URL("${Constants.releasesUrlFor(langCode)}?t=${System.currentTimeMillis()}")
-                        .readText()
+                    // WebsiteSource rebuilds the old per-language release file from the website's
+                    // current HackerScript data (cmd/data/releases_t.hcs) - see WebsiteSource.
+                    WebsiteSource.read(Constants.releasesPathFor(langCode))
+                        ?: throw IllegalStateException("No release data on the website")
                 }
                 val parsed = WebsiteReleaseParser.parse(text, _currentLanguage.value)
                 if (parsed.isEmpty()) throw IllegalStateException("No release data found")
@@ -667,7 +670,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _docError.value = false
             try {
                 val js = withContext(Dispatchers.IO) {
-                    URL("${Constants.DOCUMENTATION_JS_URL}?t=${System.currentTimeMillis()}").readText()
+                    WebsiteSource.read(Constants.DOCUMENTATION_PATH)
+                        ?: throw IllegalStateException("No documentation data on the website")
                 }
                 val page = DocContentParser.buildPage(js, _currentLanguage.value.code)
                     ?: throw IllegalStateException("Could not parse documentation")
@@ -709,14 +713,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _articlesError.value = false
             try {
                 val bundle = withContext(Dispatchers.IO) {
-                    val stamp = "?t=${System.currentTimeMillis()}"
-                    val index = ArticleParser.parseIndex(URL(Constants.ARTICLES_INDEX_URL + stamp).readText())
-                        ?: throw IllegalStateException("Could not parse articles index")
+                    val index = ArticleParser.parseIndex(
+                        WebsiteSource.read(Constants.ARTICLES_INDEX_PATH)
+                            ?: throw IllegalStateException("No articles index on the website")
+                    ) ?: throw IllegalStateException("Could not parse articles index")
                     val objects = coroutineScope {
                         index.files.map { (_, file) ->
                             async {
                                 try {
-                                    ArticleParser.articleJsToJson(URL(Constants.articleFileUrl(file) + stamp).readText())
+                                    WebsiteSource.read(Constants.articleFilePath(file))
+                                        ?.let { ArticleParser.articleJsToJson(it) }
                                 } catch (_: Exception) {
                                     null
                                 }
@@ -754,9 +760,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _gamesStoreLoading.value = true
             _gamesStoreError.value = false
             try {
-                val json = withContext(Dispatchers.IO) {
-                    URL("${Constants.GAMES_STORE_JSON_URL}?t=${System.currentTimeMillis()}").readText()
-                }
+                val json = withContext(Dispatchers.IO) { readFirstAvailable(Constants.GAMES_STORE_JSON_URLS) }
                 val games = GamesStoreParser.parse(json)
                 if (games.isEmpty() && json.isBlank()) throw IllegalStateException("Empty catalog")
                 _gamesStore.value = games
@@ -777,6 +781,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _gamesStoreLoading.value = false
             }
         }
+    }
+
+    /** Returns the body of the first URL that can be read; throws the last error if none can. */
+    private fun readFirstAvailable(urls: List<String>): String {
+        var last: Exception? = null
+        for (u in urls) {
+            try {
+                return URL("$u?t=${System.currentTimeMillis()}").readText()
+            } catch (e: Exception) {
+                last = e
+            }
+        }
+        throw last ?: IllegalStateException("No URL to read")
     }
 
     fun downloadGame(game: CommunityGame) {
