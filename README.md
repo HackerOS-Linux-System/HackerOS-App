@@ -32,6 +32,25 @@ browse releases, wallpapers, the gallery, documentation and the team, right from
 - **What's new** - a short summary of the latest release is shown once right after updating the
   app.
 
+## Fix: works with the HackerScript website again
+
+After the website was rewritten from JavaScript/HTML/CSS to HackerScript, every section that reads
+website data (Releases, Documentation, Articles, tool pages) showed "No connection - showing last
+saved data" even with a working connection. Cause: the app downloaded files such as
+`translations/files/all/<lang>.js`, `translations/hackeros-documentation.js`, `articles/*.js` and
+`tools-docs/*.html` straight from the website repository, and those files no longer exist (HTTP 404) -
+the content now lives in `cmd/data/*.hcs` and `cmd/pages/**/*.hcs`.
+
+- New `data/website/WebsiteSource.kt` + `HcsReader.kt`: the app asks for the *old* file path, reads the
+  matching HackerScript source from the repository and rebuilds the old file's text from it, so all
+  existing parsers work unchanged. No change on the website side is needed, and new content published
+  on the website still shows up without an app update. If the website ever publishes the old files
+  again they are used as a fallback.
+- Games Store: the catalog is now read from `store/community-store.json` (the old
+  `games-store/community-games.json` stays as a fallback).
+- Release-notification worker uses the same source.
+- iOS (`ios-ui`): same fix (`Sources/Core/WebsiteSource.swift`).
+
 ## What's new in v0.7
 
 - **Fixed the unclickable "Official ... documentation" link.** On some devices/insets it could
