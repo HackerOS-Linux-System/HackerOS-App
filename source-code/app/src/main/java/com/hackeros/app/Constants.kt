@@ -23,6 +23,21 @@ object Constants {
     fun releasesUrlFor(langCode: String) =
         WEBSITE_RELEASES_LANG_URL_TEMPLATE.format(langCode)
 
+    // --- Website data (HackerScript rewrite) ------------------------------------------------
+    //
+    // The website is written in HackerScript now (cmd/data/*.hcs, cmd/pages/*.hcs), so the old
+    // `translations/*.js` / `articles/*.js` data files are no longer published: requesting them
+    // returns HTTP 404, which is why every section used to end up on its offline cache ("No
+    // connection - showing last saved data") even with a working connection.
+    //
+    // The paths below are still the OLD file layout on purpose: data.website.WebsiteSource takes
+    // such a path, reads the matching HackerScript source from the repository and rebuilds the
+    // old file's text from it, so every existing parser keeps working untouched.
+    fun releasesPathFor(langCode: String) = "translations/files/all/$langCode.js"
+    const val DOCUMENTATION_PATH = "translations/hackeros-documentation.js"
+    const val ARTICLES_INDEX_PATH = "articles/index.js"
+    fun articleFilePath(file: String) = "articles/$file"
+
     // Legacy/offline fallback source, used only if the website data cannot be reached at all.
     const val LEGACY_RELEASE_INFO_URL = "https://raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-App/main/release-info.hacker"
 
@@ -66,8 +81,14 @@ object Constants {
     // Community game listings for the "Games Store" section - HackerOS-App acts as a manager
     // for community-submitted phone games, reading the shared catalog file maintained in this
     // same repository. See data/games/GamesStoreParser.kt for the expected JSON schema.
+    //
+    // The catalog now lives at `store/community-store.json` in this repository (it used to be
+    // `games-store/community-games.json`); the old location is kept as a fallback.
     const val GAMES_STORE_JSON_URL =
+        "https://raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-App/main/store/community-store.json"
+    const val GAMES_STORE_JSON_URL_LEGACY =
         "https://raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-App/main/games-store/community-games.json"
+    val GAMES_STORE_JSON_URLS = listOf(GAMES_STORE_JSON_URL, GAMES_STORE_JSON_URL_LEGACY)
 
     // --- Articles (v0.8) --------------------------------------------------------------------
     //
