@@ -2,6 +2,7 @@ package com.hackeros.app.data.docs
 
 import android.content.Context
 import com.hackeros.app.data.docs.DocBlock.*
+import com.hackeros.app.data.website.WebsiteSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -10,8 +11,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
 /** Returns a file of the website repository (by relative path) - live or from the offline copy. */
@@ -26,10 +25,14 @@ typealias DocFetch = suspend (String) -> DocRemote.Fetched
  * (`raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-Website/main/...`), converted on the
  * device by [DocHtmlConverter], and cached for offline use. Publish or edit a page on the website
  * and the app shows the change - no app update needed.
+ *
+ * The website is written in HackerScript now, so its pages are `cmd/pages/<path>.hcs` instead of
+ * `.html` files; [WebsiteSource] hides that: it is asked for the old-style path
+ * (`tools-docs/hpm.html`) and rebuilds that file from the HackerScript source.
  */
 object DocRemote {
 
-    const val RAW_BASE = "https://raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-Website/main/"
+    const val RAW_BASE = WebsiteSource.RAW_BASE
 
     sealed class Fetched {
         class Ok(val text: String, val fromCache: Boolean) : Fetched()
@@ -62,20 +65,11 @@ object DocRemote {
     private suspend fun networkOrCache(dir: File, path: String): Fetched = withContext(Dispatchers.IO) {
         val cacheFile = File(dir, path.replace('/', '_') + ".txt")
         try {
-            val conn = URL(RAW_BASE + path + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
-            conn.connectTimeout = 12000
-            conn.readTimeout = 20000
-            conn.setRequestProperty("User-Agent", "HackerOS-App")
-            try {
-                val code = conn.responseCode
-                if (code == 404) return@withContext Fetched.NotFound
-                if (code !in 200..299) throw java.io.IOException("HTTP $code")
-                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                try { cacheFile.writeText(text, Charsets.UTF_8) } catch (_: Exception) { }
-                Fetched.Ok(text, fromCache = false)
-            } finally {
-                conn.disconnect()
-            }
+            // WebsiteSource knows the website's current (HackerScript) layout and rebuilds the
+            // text of the legacy file `path` from it - see WebsiteSource for the full story.
+            val text = WebsiteSource.read(path) ?: return@withContext Fetched.NotFound
+            try { cacheFile.writeText(text, Charsets.UTF_8) } catch (_: Exception) { }
+            Fetched.Ok(text, fromCache = false)
         } catch (e: Exception) {
             if (cacheFile.exists()) {
                 try { Fetched.Ok(cacheFile.readText(Charsets.UTF_8), fromCache = true) } catch (_: Exception) { Fetched.Failed }
