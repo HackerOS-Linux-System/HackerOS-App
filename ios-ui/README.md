@@ -6,8 +6,8 @@ the Android app.
 
 | Section | Source |
 |---|---|
-| Articles | `articles/index.js` + `articles/<id>.js` on the website (`Sources/Models/Article.swift`) |
-| Releases | `translations/files/all/<lang>.js` |
+| Articles | `articles/index.js` + `articles/<id>.js` (rebuilt from `cmd/data/articles_data.hcs` by `Sources/Core/WebsiteSource.swift`) |
+| Releases | `translations/files/all/<lang>.js` (rebuilt from `cmd/data/releases_t.hcs`) |
 | Wallpapers / Gallery | GitHub contents API of `phone-wallpapers/` and `gallery/` |
 | Team, Settings | local |
 
