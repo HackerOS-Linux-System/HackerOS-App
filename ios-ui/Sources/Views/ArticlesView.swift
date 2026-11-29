@@ -16,11 +16,12 @@ final class ArticlesStore: ObservableObject {
     func load() async {
         loading = true; failed = false
         do {
-            let stamp = "?t=\(Int(Date().timeIntervalSince1970))"
-            let indexJS = try await fetchText(Constants.articlesIndex + stamp)
+            guard let indexJS = try await WebsiteSource.read(Constants.articlesIndexPath) else {
+                throw URLError(.fileDoesNotExist)
+            }
             guard let index = ArticleParser.parseIndex(indexJS) else { throw URLError(.cannotParseResponse) }
             let texts = await withTaskGroup(of: String?.self, returning: [String].self) { group in
-                for f in index.files { group.addTask { try? await fetchText(Constants.articlesBase + f + stamp) } }
+                for f in index.files { group.addTask { try? await WebsiteSource.read(Constants.articlePath(f)) } }
                 var r: [String] = []
                 for await t in group { if let t { r.append(t) } }
                 return r
