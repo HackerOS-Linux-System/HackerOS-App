@@ -26,7 +26,7 @@ object Constants {
     // --- Website data (HackerScript rewrite) ------------------------------------------------
     //
     // The website is written in HackerScript now (cmd/data/*.hcs, cmd/pages/*.hcs), so the old
-    // `translations/*.js` / `articles/*.js` data files are no longer published: requesting them
+    // `translations/*.js` data files are no longer published: requesting them
     // returns HTTP 404, which is why every section used to end up on its offline cache ("No
     // connection - showing last saved data") even with a working connection.
     //
@@ -35,8 +35,6 @@ object Constants {
     // old file's text from it, so every existing parser keeps working untouched.
     fun releasesPathFor(langCode: String) = "translations/files/all/$langCode.js"
     const val DOCUMENTATION_PATH = "translations/hackeros-documentation.js"
-    const val ARTICLES_INDEX_PATH = "articles/index.js"
-    fun articleFilePath(file: String) = "articles/$file"
 
     // Legacy/offline fallback source, used only if the website data cannot be reached at all.
     const val LEGACY_RELEASE_INFO_URL = "https://raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-App/main/release-info.hacker"
@@ -89,21 +87,6 @@ object Constants {
     const val GAMES_STORE_JSON_URL_LEGACY =
         "https://raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-App/main/games-store/community-games.json"
     val GAMES_STORE_JSON_URLS = listOf(GAMES_STORE_JSON_URL, GAMES_STORE_JSON_URL_LEGACY)
-
-    // --- Articles (v0.8) --------------------------------------------------------------------
-    //
-    // The website's Articles section is data-driven: `articles/index.js` lists the published
-    // article ids, and each `articles/<id>.js` holds one article (strict JSON assigned to a
-    // window global, so the site can load them with plain <script> tags). The app reads those
-    // very same files and renders them natively - publishing a new article on the website is
-    // enough for it to appear here, no app update needed. See data/articles/ArticleParser.kt.
-    const val ARTICLES_BASE_URL =
-        "https://raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-Website/main/articles/"
-    const val ARTICLES_INDEX_URL = ARTICLES_BASE_URL + "index.js"
-    fun articleFileUrl(file: String) = ARTICLES_BASE_URL + file
-
-    // Optional "open on website" escape hatch, same idea as DOCUMENTATION_WEB_URL.
-    const val ARTICLES_WEB_URL = "https://hackeros-linux-system.github.io/HackerOS-Website/articles.html"
 
     // --- Wallpapers -----------------------------------------------------------------------
     //
