@@ -2,12 +2,12 @@ import Foundation
 
 /// iOS twin of `data/website/WebsiteSource.kt` (Android).
 ///
-/// The website used to publish its data as plain JavaScript files (`translations/files/all/<lang>.js`,
-/// `articles/index.js`, `articles/<id>.js`). Since the site was rewritten in HackerScript those files
+/// The website used to publish its data as plain JavaScript files (`translations/files/all/<lang>.js`).
+/// Since the site was rewritten in HackerScript those files
 /// no longer exist (HTTP 404), so every fetch failed and the app showed only its offline cache.
 /// The data now lives in `cmd/data/<name>.hcs`. `read(_:)` takes a path in the OLD layout, reads the
-/// matching HackerScript source and rebuilds the old file's text, so `ReleaseParser` and
-/// `ArticleParser` keep working unchanged. If there is no HackerScript source the old file is requested.
+/// matching HackerScript source and rebuilds the old file's text, so `ReleaseParser`
+/// keeps working unchanged. If there is no HackerScript source the old file is requested.
 enum WebsiteSource {
 
     /// Text of the old-layout file `path`; nil when it doesn't exist (HTTP 404); throws on network errors.
@@ -36,10 +36,6 @@ enum WebsiteSource {
         if path.hasPrefix(releasesPrefix) && path.hasSuffix(".js") {
             return try await releasesFile(String(path.dropFirst(releasesPrefix.count).dropLast(3)))
         }
-        if path == "articles/index.js" { return try await articlesIndexFile() }
-        if path.hasPrefix("articles/") && path.hasSuffix(".js") {
-            return try await articleFile(String(path.dropFirst("articles/".count)))
-        }
         return nil
     }
 
@@ -61,37 +57,7 @@ enum WebsiteSource {
         return out
     }
 
-    private static func articlesIndexFile() async throws -> String? {
-        guard let r = try await SourceCache.shared.reader("data/articles_data"),
-              let index = r.evaluate("articles_index"),
-              let json = jsonText(index) else { return nil }
-        return "window.HACKEROS_ARTICLES_INDEX = \(json);\n"
-    }
-
-    /// `articles/<id>.js` -> `window.HACKEROS_ARTICLES["<id>"] = { ...article... };`
-    private static func articleFile(_ file: String) async throws -> String? {
-        guard let r = try await SourceCache.shared.reader("data/articles_data"),
-              let index = r.evaluate("articles_index") as? [String: Any],
-              let entries = index["articles"] as? [Any],
-              let all = r.evaluate("articles_all") as? [String: Any] else { return nil }
-        var id = file.hasSuffix(".js") ? String(file.dropLast(3)) : file
-        for e in entries {
-            guard let o = e as? [String: Any], let eid = o["id"] as? String else { continue }
-            let f = (o["file"] as? String) ?? "\(eid).js"
-            if f == file { id = eid; break }
-        }
-        guard let article = all[id], let json = jsonText(article) else { return nil }
-        return "window.HACKEROS_ARTICLES = window.HACKEROS_ARTICLES || {};\n"
-            + "window.HACKEROS_ARTICLES[\(jsString(id))] = \(json);\n"
-    }
-
     // MARK: - serialisation helpers
-
-    private static func jsonText(_ value: Any) -> String? {
-        guard JSONSerialization.isValidJSONObject(value),
-              let data = try? JSONSerialization.data(withJSONObject: value) else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
 
     private static func jsArray(_ value: Any?) -> String {
         let items = (value as? [Any]) ?? []
@@ -119,8 +85,7 @@ enum WebsiteSource {
     }
 }
 
-/// Keeps parsed `.hcs` sources for a minute: the articles alone touch one 130 kB data file once for the
-/// index and once per article.
+/// Keeps parsed `.hcs` sources for a minute.
 private actor SourceCache {
     static let shared = SourceCache()
     private var entries: [String: (at: Date, reader: HcsReader?)] = [:]
