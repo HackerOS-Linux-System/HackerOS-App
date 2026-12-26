@@ -17,7 +17,6 @@ import java.net.URL
  *     translations/hackeros-documentation.js  documentation
  *     translations/tools-docs.js              tools index
  *     translations/download-editions.js       download page
- *     articles/index.js, articles/<id>.js     articles
  *     tools-docs/<tool>.html, hacker-lang/docs.html, h-sharp/..., ...   documentation pages
  *
  * After the rewrite none of those files exist any more: every request returned HTTP 404, so every
@@ -25,12 +24,12 @@ import java.net.URL
  * data") even with a perfectly working internet connection. The content did not go away - it now
  * lives inside the HackerScript sources:
  *
- *     cmd/data/<name>.hcs     structured data (releases, documentation, tools, articles, ...)
+ *     cmd/data/<name>.hcs     structured data (releases, documentation, tools, ...)
  *     cmd/pages/<path>.hcs     one file per page, with the page markup in `PAGE_BODY`
  *     cmd/logic/hsharp.hcs   the list of H# documentation sections
  *
  * [read] takes a path in the *old* layout (so the existing parsers - [WebsiteReleaseParser],
- * `DocContentParser`, `ArticleParser`, `DocHtmlConverter` ... - keep working unchanged), reads the
+ * `DocContentParser`, `DocHtmlConverter` ... - keep working unchanged), reads the
  * matching HackerScript source from the repository and rebuilds the old file's text from it. If a
  * path has no HackerScript counterpart (or the source doesn't exist), the old file itself is
  * requested, so a website that still publishes the legacy files keeps working too.
@@ -51,8 +50,7 @@ object WebsiteSource {
     /** Result of a lookup: where the text came from is irrelevant to callers, only whether it exists. */
     private val httpFetcher = RawFetcher { path -> httpGet(RAW_BASE + path) }
 
-    // Short-lived memory cache of raw .hcs sources: loading the articles alone touches the same
-    // 130 kB data file once for the index and once per article.
+    // Short-lived memory cache of raw .hcs sources.
     private class Cached(val at: Long, val reader: HcsReader?)
 
     private val readers = HashMap<String, Cached>()
@@ -82,7 +80,6 @@ object WebsiteSource {
 
     private val RELEASES_RE = Regex("""translations/files/all/([A-Za-z\-]+)\.js""")
     private val HS_SECTION_RE = Regex("""h-sharp/sections-js/([A-Za-z0-9_\-]+)\.js""")
-    private val ARTICLE_FILE_RE = Regex("""articles/([A-Za-z0-9_\-]+)\.js""")
 
     /**
      * Builds the text of the legacy file [path] from the HackerScript sources, or returns null if
@@ -96,13 +93,9 @@ object WebsiteSource {
             "translations/tools-docs.js" -> assignFile("HACKEROS_TRANS_TOOLS", "data/tools_t", "trans_tools", fetcher)
             "translations/download-editions.js" ->
                 assignFile("HACKEROS_DOWNLOAD_EDITIONS", "data/download_editions", "download_editions", fetcher)
-            "articles/index.js" -> articlesIndexFile(fetcher)
             "h-sharp/script.js" -> hsharpScript(fetcher)
             else -> {
                 HS_SECTION_RE.matchEntire(path)?.let { return hsharpSection(it.groupValues[1], fetcher) }
-                if (path.startsWith("articles/")) {
-                    ARTICLE_FILE_RE.matchEntire(path)?.let { return articleFile(it.groupValues[1] + ".js", fetcher) }
-                }
                 if (path.endsWith(".html")) return pageFile(path, fetcher)
                 null
             }
@@ -168,29 +161,6 @@ object WebsiteSource {
     private fun assignFile(global: String, hcsPath: String, function: String, fetcher: RawFetcher): String? {
         val v = data(hcsPath, function, fetcher) ?: return null
         return "window.$global = ${HcsReader.toJson(v)};\n"
-    }
-
-    // ---- articles ------------------------------------------------------------------------------
-
-    private fun articlesIndexFile(fetcher: RawFetcher): String? {
-        val v = data("data/articles_data", "articles_index", fetcher) ?: return null
-        return "window.HACKEROS_ARTICLES_INDEX = ${HcsReader.toJson(v)};\n"
-    }
-
-    /** `articles/<id>.js` -> `window.HACKEROS_ARTICLES["<id>"] = { ...article... };` */
-    private fun articleFile(file: String, fetcher: RawFetcher): String? {
-        val index = obj(data("data/articles_data", "articles_index", fetcher)) ?: return null
-        val entries = index["articles"] as? List<*> ?: return null
-        // The index maps article id -> file name; resolve the id the same way the website does.
-        val id = entries.firstNotNullOfOrNull { e ->
-            val o = obj(e) ?: return@firstNotNullOfOrNull null
-            val f = (o["file"] as? String) ?: "${o["id"]}.js"
-            if (f == file) o["id"] as? String else null
-        } ?: file.removeSuffix(".js")
-        val all = obj(data("data/articles_data", "articles_all", fetcher)) ?: return null
-        val article = all[id] ?: return null
-        return "window.HACKEROS_ARTICLES = window.HACKEROS_ARTICLES || {};\n" +
-            "window.HACKEROS_ARTICLES[${HcsReader.jsonString(id)}] = ${HcsReader.toJson(article)};\n"
     }
 
     // ---- H# documentation ----------------------------------------------------------------------
