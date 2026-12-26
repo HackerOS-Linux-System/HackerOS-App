@@ -4,7 +4,7 @@ package com.hackeros.app.data.website
  * A tiny reader for the *data-only* subset of HackerScript (`.hcs`) that the HackerOS website now
  * keeps its content in (`cmd/data/<name>.hcs`) - see [WebsiteSource] for why the app needs it.
  *
- * The website used to ship its data as plain JavaScript files (`translations/<name>.js`, `articles/<name>.js`).
+ * The website used to ship its data as plain JavaScript files (`translations/<name>.js`).
  * Since the site was rewritten in HackerScript those files no longer exist; the same data now lives
  * in functions such as
  *
@@ -19,7 +19,7 @@ package com.hackeros.app.data.website
  *  - `let NAME: Type = <expr>` (top-level constants),
  *  - strings (`\"`, `\\`, `\n`, `\t`, `\r` escapes), integers/decimals, `true`/`false`/`null`,
  *  - lists `[a, b, ...]`, objects `mkobj([key, value, key, value, ...])`,
- *  - calls of other zero-argument functions of the same file (`article_bit()`),
+ *  - calls of other zero-argument functions of the same file (`some_helper()`),
  *  - string concatenation with `+`,
  *  - `!!` line comments.
  *
@@ -46,7 +46,7 @@ class HcsReader(private val src: String) {
 
     /**
      * Evaluates the zero-argument function [name] to a plain value, or null if it can't be read.
-     * Synchronized: the app loads the articles in parallel and they all share one reader (JVM
+     * Synchronized: several callers can share one reader (JVM
      * monitors are re-entrant, so functions calling other functions is fine).
      */
     @Synchronized
