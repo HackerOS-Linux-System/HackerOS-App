@@ -10,7 +10,10 @@ final class AppState: ObservableObject {
         let device = Locale.current.language.languageCode?.identifier
         language = Language(rawValue: saved ?? device ?? "pl") ?? .pl
         let s = UserDefaults.standard.stringArray(forKey: "sections")
-        enabled = Set(s ?? AppSection.allCases.map { $0.rawValue })
+        let known = Set(AppSection.allCases.map { $0.rawValue })
+        // Ignore ids of sections that no longer exist in a previously saved list.
+        let kept = Set(s ?? []).intersection(known)
+        enabled = kept.isEmpty ? known : kept
     }
 
     func t(_ key: String) -> String { L.t(key, language) }
