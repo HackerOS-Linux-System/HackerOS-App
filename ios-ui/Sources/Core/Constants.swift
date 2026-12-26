@@ -5,9 +5,6 @@ enum Constants {
     static let appVersion = "0.8"
     static let site = "https://hackeros-linux-system.github.io/HackerOS-Website/"
     static let raw = "https://raw.githubusercontent.com/HackerOS-Linux-System/HackerOS-Website/main/"
-    static let articlesBase = raw + "articles/"
-    static let articlesIndex = articlesBase + "index.js"
-    static let articlesWeb = site + "articles.html"
     static let docsWeb = site + "hackeros-documentation.html"
     static let galleryAPI = "https://api.github.com/repos/HackerOS-Linux-System/HackerOS-Website/contents/gallery"
     static let wallpapersAPI = "https://api.github.com/repos/HackerOS-Linux-System/HackerOS-Website/contents/phone-wallpapers"
@@ -15,8 +12,6 @@ enum Constants {
     static func releasesURL(_ lang: String) -> String { raw + "translations/files/all/\(lang).js" }
     /// Old-layout paths: `WebsiteSource.read` rebuilds them from the website's HackerScript sources.
     static func releasesPath(_ lang: String) -> String { "translations/files/all/\(lang).js" }
-    static let articlesIndexPath = "articles/index.js"
-    static func articlePath(_ file: String) -> String { "articles/" + file }
 }
 
 enum Language: String, CaseIterable, Identifiable {
@@ -32,11 +27,11 @@ enum Language: String, CaseIterable, Identifiable {
 }
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case articles, releases, wallpapers, gallery, team
+    case releases, wallpapers, gallery, team
     var id: String { rawValue }
     var icon: String {
         switch self {
-        case .articles: return "doc.text"; case .releases: return "list.bullet"
+        case .releases: return "list.bullet"
         case .wallpapers: return "photo"; case .gallery: return "camera"; case .team: return "person.2"
         }
     }
