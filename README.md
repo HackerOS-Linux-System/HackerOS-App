@@ -35,9 +35,9 @@ browse releases, wallpapers, the gallery, documentation and the team, right from
 ## Fix: works with the HackerScript website again
 
 After the website was rewritten from JavaScript/HTML/CSS to HackerScript, every section that reads
-website data (Releases, Documentation, Articles, tool pages) showed "No connection - showing last
+website data (Releases, Documentation, tool pages) showed "No connection - showing last
 saved data" even with a working connection. Cause: the app downloaded files such as
-`translations/files/all/<lang>.js`, `translations/hackeros-documentation.js`, `articles/*.js` and
+`translations/files/all/<lang>.js`, `translations/hackeros-documentation.js` and
 `tools-docs/*.html` straight from the website repository, and those files no longer exist (HTTP 404) -
 the content now lives in `cmd/data/*.hcs` and `cmd/pages/**/*.hcs`.
 
